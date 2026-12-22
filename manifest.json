@@ -1,0 +1,18 @@
+{
+  "name": "Match Counter – Bowling, Tischkicker & Dart",
+  "short_name": "Match Counter",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Getrennte Sieg-Counter für Bowling, Tischkicker und Dart für fünf Personen.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

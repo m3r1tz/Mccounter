@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Match Counter">
+  <meta name="description" content="Bowling-, Tischkicker- und Dart-Siege für fünf Personen zählen.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Match Counter – Bowling, Tischkicker & Dart</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--line:#2a3a53;--muted:#9aabc2;--text:#f4f7fb;--accent:#f5b942;--green:#43d19e;--red:#ff6b78}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at top,#17263d 0,#0b1220 55%);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+    .sport-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(160deg,#087ea355,#071a35 72%),radial-gradient(ellipse at top,#17263d 0,#0b1220 65%)}
+    .sport-backdrop span{position:absolute;inset:0;display:block;opacity:0;background-size:cover;background-position:center;transition:opacity .55s ease;filter:saturate(1.3) brightness(1.12)}
+    .sport-backdrop[data-sport="bowling"] .bg-bowling{opacity:1;background-image:linear-gradient(180deg,#05a8ce22,#071a35a8),url("https://images.unsplash.com/photo-1671959986099-f7b6c63d9d00?auto=format&fit=crop&w=2000&q=80")}
+    .sport-backdrop[data-sport="kicker"] .bg-kicker{opacity:1;background-image:linear-gradient(180deg,#00b79b22,#071a35a8),url("https://images.unsplash.com/photo-1475506631979-72412c606f4d?auto=format&fit=crop&w=2000&q=80")}
+    .sport-backdrop[data-sport="siege"] .bg-dart{opacity:1;background-image:linear-gradient(180deg,#071a3540,#071a35b8),url("https://images.unsplash.com/photo-1631409269838-5705aa51c83c?auto=format&fit=crop&w=2000&q=80")}
+    .sport-backdrop::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 12% 2%,#38d9ff38,transparent 42%),radial-gradient(ellipse at 90% 92%,#4bf0a632,transparent 42%),linear-gradient(180deg,#08a4d114 0%,transparent 42%,#04132960 100%)}
+    .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:58px 0 42px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.live-indicator{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:12px;z-index:4;display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #43d19e55;border-radius:999px;background:#102b2bdb;color:#a6f5d6;font-size:10px;font-weight:800;letter-spacing:1px;box-shadow:0 4px 16px #0003;backdrop-filter:blur(8px)}.live-indicator.offline{border-color:#ff6b7855;background:#351820db;color:#ffabb2}.live-indicator.offline .live-dot{background:var(--red);box-shadow:0 0 9px var(--red);animation:none}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 9px #43d19e;animation:live-pulse 1.8s ease-in-out infinite}
+    .admin-only{display:none!important}body.admin-active .admin-only{display:block!important}body.admin-active .player-actions.admin-only{display:flex!important}body.admin-active .entry-tools.admin-only{display:flex!important}
+    .admin-card{display:flex;align-items:center;justify-content:space-between;gap:12px}.admin-card p{margin:4px 0 0;color:var(--muted);font-size:12px}.admin-card .btn{flex:none}.admin-error{color:#ff9aa4;font-size:13px;margin:10px 0 0}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#ffd36b,#e99b21);display:grid;place-items:center;font-size:27px;box-shadow:0 8px 24px #f5b94230}
+    h1{font-size:clamp(23px,5vw,32px);line-height:1.05;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+    .pill{border:1px solid var(--line);border-radius:999px;padding:8px 11px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .sport-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:-7px 0 18px}
+    .sport-tab{border:0;border-radius:11px;padding:12px 5px;background:transparent;color:var(--muted);font:inherit;font-weight:750;font-size:13px;cursor:pointer;touch-action:manipulation;transition:background-color .24s ease,color .24s ease,box-shadow .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+    .sport-tab:active{transform:scale(.97)}
+    .sport-tab.sport-locked{position:relative;color:#ff9aa4}.sport-tab.sport-locked:after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff6b78;transform:rotate(-8deg);pointer-events:none}
+    .sport-settings{display:grid;gap:12px}.sport-setting-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:#101a2a}.sport-setting-row strong{display:block;margin-bottom:8px}.sport-setting-row input[type=checkbox]{width:auto;margin-right:7px}.sport-setting-row input[type=text]{margin-top:7px}.sport-setting-checks{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+    .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat-item,.poll-card{padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}.poll-card{margin:8px 0}.poll-option{display:flex;gap:8px;align-items:center;margin:8px 0}.poll-option button{flex:1;text-align:left;background:#101a2a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px}.poll-option button:disabled{opacity:.7}
+
+    .sport-tab[data-sport="kicker"]{position:relative}.sport-tab[data-sport="kicker"]:after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff6b78;transform:rotate(-8deg);box-shadow:0 0 7px #ff6b7866;pointer-events:none}.sport-tab.kicker-notice{font-size:clamp(9px,2.4vw,12px);white-space:normal;line-height:1.15}
+    .sport-tab.active{background:var(--panel2);color:var(--accent);box-shadow:inset 0 0 0 1px #b78a3655}
+    .hero{background:linear-gradient(135deg,#1d304b,#17243a);border:1px solid #344964;border-radius:22px;padding:20px;margin-bottom:18px}
+    .hero small{color:#b7c8dd;text-transform:uppercase;letter-spacing:1.3px;font-weight:700;font-size:11px}.hero strong{display:block;font-size:26px;margin-top:5px}.hero p{margin:5px 0 0;color:var(--muted);font-size:13px}
+    .section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 11px}.section-title h2{font-size:17px;margin:0}.section-title span{font-size:12px;color:var(--muted)}
+    .players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    .player{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;position:relative;overflow:hidden;transition:border-color .3s ease,box-shadow .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+    .player.leader{border-color:#b78a36;box-shadow:inset 0 0 0 1px #b78a3625}.player-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .name{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank{font-size:11px;color:var(--accent)}
+    .count{font-size:42px;font-weight:800;letter-spacing:-2px;line-height:1.1;margin:13px 0 2px;font-variant-numeric:tabular-nums}.wins-label{color:var(--muted);font-size:12px}
+    .player-actions{display:flex;gap:8px;margin-top:13px}.btn{border:0;border-radius:12px;padding:11px 13px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+    .btn{transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .2s ease,background-color .2s ease}.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.97)}.add{background:var(--accent);color:#201707;flex:1}.edit{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+    label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin:0 0 7px}
+    select,input{width:100%;background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;font-size:16px;outline:none}
+    select:focus,input:focus{border-color:var(--accent)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+    .primary{background:var(--green);color:#06251b;width:100%;margin-top:14px;padding:14px}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+    .history{display:flex;flex-direction:column;gap:8px}.entry{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.entry-tools{gap:6px}
+    .medal{width:34px;height:34px;border-radius:11px;background:#f5b94220;display:grid;place-items:center}.entry-main{flex:1;min-width:0}.entry-main b{display:block;font-size:14px}.entry-main small{color:var(--muted);font-size:11px}
+    .delete{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px}
+    .empty{color:var(--muted);text-align:center;padding:20px 10px;font-size:13px}
+    .footer{color:#72839b;font-size:11px;text-align:center;margin-top:24px;line-height:1.6}
+    .modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;padding:16px;z-index:5}.modal.open{display:flex;animation:fade-in .2s ease both}.sheet{width:100%;max-width:520px;background:#172338;border:1px solid var(--line);border-radius:22px;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 20px 70px #0008;animation:sheet-in .28s cubic-bezier(.2,.8,.2,1) both}.sheet h3{margin:0 0 16px}.sheet-actions{display:flex;gap:9px;margin-top:14px}.sheet-actions button{flex:1}
+    .confetti-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+    @keyframes fade-in{from{opacity:0}to{opacity:1}}
+    @keyframes sheet-in{from{opacity:.75;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes live-pulse{50%{opacity:.45;box-shadow:0 0 2px #43d19e}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+    @media(min-width:620px){.players{grid-template-columns:repeat(3,minmax(0,1fr))}.player:last-child{grid-column:auto}}
+    @media(max-width:370px){body{padding-left:11px;padding-right:11px}.sport-tab{font-size:11px;padding:11px 2px}.players{gap:8px}.player{padding:12px}.count{font-size:36px}.pill{display:none}}
+  
+    .countdown-banner{position:relative;z-index:2;max-width:760px;margin:12px auto 18px;padding:14px;border:1px solid #2a4964;border-radius:18px;background:linear-gradient(115deg,#102337ee,#1b2940ee 55%,#122b3aee);box-shadow:0 10px 30px #0006, inset 0 1px #ffffff12;text-align:center;color:#eaf7ff;overflow:hidden}.countdown-banner:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#43d19e,#57c8f2)}
+    .countdown-kicker{display:none}
+    .countdown-time{display:flex;justify-content:center;align-items:center;gap:clamp(5px,1.8vw,14px);font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(15px,3.8vw,23px);letter-spacing:.02em}.countdown-part{display:inline-flex;align-items:baseline;gap:4px;padding:7px 10px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff08;white-space:nowrap}.countdown-value{color:#f4f7fb;text-shadow:0 0 14px #43d19e44}.countdown-unit{color:#9aabc2;font-size:.62em;font-weight:650;letter-spacing:.04em}@media(max-width:420px){.countdown-part{padding:7px 6px;gap:2px}.countdown-time{gap:4px}}
+    .message-fab{position:fixed;z-index:20;right:20px;bottom:22px;width:54px;height:54px;border:1px solid #38506e;border-radius:50%;background:linear-gradient(145deg,#243d58,#142237);color:#f4f7fb;font-size:22px;box-shadow:0 8px 26px #0008;cursor:pointer}
+    .message-badge{position:absolute;right:-2px;top:-3px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ff6b78;color:white;font:700 13px system-ui;border:2px solid #101827}
+    .message-badge[hidden]{display:none}
+    .chat-panel{position:fixed;z-index:21;right:18px;bottom:86px;width:min(360px,calc(100vw - 28px));height:min(470px,calc(100vh - 120px));display:none;flex-direction:column;gap:9px;padding:14px;color:var(--text);background:linear-gradient(160deg,#17263d,#101827 72%);border:1px solid #38506e;border-radius:18px;box-shadow:0 14px 42px #000b}
+    .chat-panel.open{display:flex}
+    .chat-head{display:flex;justify-content:space-between;align-items:center;font-weight:750}
+    .chat-close{background:transparent;color:var(--text);border:0;font-size:23px;cursor:pointer}
+    .chat-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+    .chat-message{padding:9px 11px;background:#1b2940;border:1px solid #2a3a53;border-radius:12px;overflow-wrap:anywhere}
+    .chat-form{display:grid;gap:7px}
+    .chat-form input,.chat-form textarea{padding:10px;border-radius:10px;border:1px solid #38506e;background:#1b2940;color:var(--text);font:inherit}
+    .chat-form textarea{resize:none}
+    .chat-send{padding:10px;border:0;border-radius:10px;background:var(--green);color:#071a20;font-weight:750;cursor:pointer}
+    .news-notice{position:fixed;z-index:35;top:calc(env(safe-area-inset-top) + 48px);left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));padding:13px 44px 13px 16px;border:1px solid #43d19e88;border-radius:15px;background:linear-gradient(120deg,#172d3a,#141f31);color:var(--text);box-shadow:0 12px 32px #0009;font-size:14px;font-weight:650;cursor:pointer;animation:fade-in .2s ease both}.news-notice[hidden]{display:none}.news-notice-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#43d19e;margin-bottom:4px}.news-notice-body{margin-top:5px;font-weight:450;white-space:pre-wrap;overflow-wrap:anywhere}.news-notice-close{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#aab8ca;font-size:23px;line-height:1;cursor:pointer}
+    .news-fab{position:fixed;z-index:20;left:20px;bottom:22px;border:1px solid #38506e;border-radius:999px;padding:13px 16px;background:linear-gradient(145deg,#243d58,#142237);color:var(--text);font:inherit;font-weight:750;box-shadow:0 8px 26px #0008;cursor:pointer}.news-badge{position:absolute;right:-5px;top:-6px;display:grid;place-items:center;width:20px;height:20px;border:2px solid #101827;border-radius:50%;background:#ff6b78;color:#fff;font:700 13px system-ui}.news-badge[hidden]{display:none}.news-list{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.news-item{padding:12px;background:#1b2940;border:1px solid var(--line);border-radius:14px}.news-item h4{margin:0 0 4px;font-size:15px}.news-item time{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}.news-item p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.news-form{display:grid;gap:9px;margin-top:12px}.news-form textarea{width:100%;resize:vertical;min-height:84px;background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+    @media(prefers-reduced-motion:no-preference){.message-fab,.countdown-banner{transition:transform .18s ease,box-shadow .18s ease}.message-fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px #0009}}
+  </style>
+</head>
+<body>
+  <div id="countdownBar" class="countdown-banner" aria-live="off"><span id="countdownTime" class="countdown-time">Wird berechnet…</span></div>
+  <button id="messageFab" class="message-fab" type="button" aria-label="Nachrichten öffnen" aria-expanded="false">✉️<span id="messageBadge" class="message-badge" hidden>!</span></button>
+  <aside id="chatPanel" class="chat-panel" aria-label="Nachrichten"><header class="chat-head">Nachrichten <button id="closeChat" class="chat-close" type="button" aria-label="Chat schließen">×</button></header><div id="chatMessages" class="chat-messages" aria-live="polite"></div><form id="chatForm" class="chat-form"><input id="chatName" maxlength="32" placeholder="Dein Name" required><textarea id="chatText" maxlength="500" rows="2" placeholder="Nachricht schreiben…" required></textarea><button class="chat-send" type="submit">Senden</button><small id="chatStatus" aria-live="polite"></small></form></aside>
+  <div id="newsNotice" class="news-notice" role="status" hidden><div class="news-notice-label">Neuigkeiten</div><strong id="newsNoticeTitle"></strong><div id="newsNoticeBody" class="news-notice-body"></div><button id="newsNoticeClose" class="news-notice-close" type="button" aria-label="Hinweis schließen">×</button></div>  <button id="newsFab" class="news-fab admin-only" type="button" aria-label="Neuigkeiten"><span id="newsBadge" class="news-badge" hidden>!</span>📰 Neuigkeiten</button><div class="live-indicator offline" id="liveStatus" aria-label="Live-Status: nicht verbunden"><span class="live-dot" aria-hidden="true"></span><span id="liveStatusText">OFFLINE</span></div>
+<div class="sport-backdrop" data-sport="bowling" aria-hidden="true">
+  <span class="bg-bowling"></span><span class="bg-kicker"></span><span class="bg-dart"></span>
+</div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">🎳</div><div><h1>Bowling Counter</h1><div class="sub">Wer hat die meisten Siege?</div></div></div>
+    <div class="pill" id="totalPill">0 Matches</div>
+  </header>
+  <nav class="sport-switch" aria-label="Spielart auswählen">
+    <button class="sport-tab active" data-sport="bowling" type="button">🎳 Bowling</button>
+    <button class="sport-tab" data-sport="siege" type="button">🎯 Dart</button>
+    <button class="sport-tab" data-sport="kicker" type="button">⚽ Tischkicker</button>
+  </nav>
+  <section class="hero">
+    <small>Aktueller Spitzenreiter</small>
+    <strong id="leaderName">Noch kein Sieger</strong>
+    <p id="leaderInfo">Tragt euer erstes gewonnenes Match ein.</p>
+  </section>
+  <section class="card"><div class="section-title" style="margin-top:0"><h2>📊 Gewinn Quote</h2><span>Alle Spielarten</span></div><div id="statsPanel" class="stats-grid"></div></section>
+  <section class="card"><div class="section-title" style="margin-top:0"><h2>🗳️ Abstimmungen</h2><span>Gemeinsam entscheiden</span></div><div id="pollList"></div><form id="pollForm" class="admin-only news-form"><input id="pollQuestion" maxlength="200" placeholder="Frage der Abstimmung" required><label for="pollOptionCount">Anzahl der Antwortmöglichkeiten</label><select id="pollOptionCount"><option value="2">2 Antworten</option><option value="3">3 Antworten</option><option value="4">4 Antworten</option><option value="5">5 Antworten</option><option value="6">6 Antworten</option><option value="7">7 Antworten</option><option value="8">8 Antworten</option></select><div id="pollOptionFields"></div><button class="btn primary">Abstimmung starten</button><small id="pollStatus" aria-live="polite"></small></form></section>
+  <div class="section-title"><h2>Spieler-Rangliste</h2><span>Alle Siege im Überblick</span></div>
+  <main class="players" id="players"></main>
+
+  <div class="admin-only" style="display:none"><div class="section-title"><h2>Sieg eintragen</h2><span>Ein Match = ein Sieg</span></div>
+  <section class="card">
+    <div id="adminLockMessage" class="empty">Zum Eintragen von Siegen bitte unten als Admin anmelden.</div>
+    <div class="admin-only">
+      <div class="form-grid">
+        <div class="full"><label for="winner">Wer hat gewonnen?</label><select id="winner"></select></div>
+        <div class="full"><label for="note">Notiz (optional)</label><input id="note" maxlength="70" placeholder="z. B. Freitagabend, Runde 2"></div>
+      </div>
+      <button class="btn primary" id="saveWin">＋ Sieg speichern</button>
+    </div>
+  </section>
+  </div>
+
+  <div class="section-title"><h2>Match-Verlauf</h2><span id="historyCount">0 Einträge</span></div>
+  <section class="history" id="history"></section>
+  <section class="card admin-only" style="margin-top:12px">
+    <button class="btn secondary" id="resetSport" style="width:100%;border-color:#70404a;color:#ff9aa4">↺ <span id="resetLabel">Bowling-Spielstände zurücksetzen</span></button>
+  </section>
+  <div class="footer">Bowling, Tischkicker und Dart haben getrennte Spielstände und Match-Verläufe.<br>Die Spielstände werden online synchronisiert.</div>
+  <section class="card admin-card" aria-label="Admin-Bereich">
+    <div><strong>Admin-Bereich</strong><p id="adminStatus">Nur Admins können Siege und Namen verwalten.</p></div>
+    <button class="btn secondary" id="adminToggle" type="button">Admin anmelden</button>
+  </section>
+  <section class="card admin-only"><button class="btn secondary" id="manageSports" type="button" style="width:100%">Spielarten verwalten</button></section>
+</div>
+
+<div class="modal" id="sportSettingsModal" role="dialog" aria-modal="true" aria-labelledby="sportSettingsTitle"><div class="sheet"><h3 id="sportSettingsTitle">Spielarten verwalten</h3><form id="sportSettingsForm"><div class="sport-settings" id="sportSettingsFields"></div><div class="sheet-actions"><button class="btn secondary" id="cancelSportSettings" type="button">Abbrechen</button><button class="btn add" type="submit">Speichern</button></div></form></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="sheet"><h3 id="modalTitle">Spielernamen bearbeiten</h3><div id="nameFields"></div><div class="sheet-actions"><button class="btn secondary" id="cancelEdit">Abbrechen</button><button class="btn add" id="saveNames">Speichern</button></div></div>
+</div>
+<div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="sheet"><h3 id="adminTitle">Admin anmelden</h3><p class="sub" id="adminHelp"></p>
+    <form id="adminForm"><div class="form-grid">
+      <div class="full"><label for="adminEmail">Admin-E-Mail</label><input id="adminEmail" type="email" autocomplete="username" required></div>
+      <div class="full"><label for="adminPassword">Admin-Passwort</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
+      <p class="admin-error full" id="adminError" role="alert" hidden></p>
+    </div><div class="sheet-actions"><button class="btn secondary" id="cancelAdmin" type="button">Abbrechen</button><button class="btn add" id="adminSubmit" type="submit">Anmelden</button></div></form>
+  </div>
+</div>
+<div class="modal" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+  <div class="sheet"><h3 id="newsTitle">Neuigkeiten</h3><div id="newsList" class="news-list"><div class="empty">Neuigkeiten werden geladen…</div></div><form id="newsForm" class="news-form admin-only"><input id="newsHeadline" maxlength="120" placeholder="Überschrift" required><textarea id="newsBody" maxlength="2000" placeholder="Neuigkeit schreiben…" required></textarea><button class="btn primary" type="submit">Neuigkeit veröffentlichen</button><small id="newsStatus" aria-live="polite"></small></form><div class="sheet-actions"><button class="btn secondary" id="closeNews" type="button">Schließen</button></div></div>
+</div><div class="modal" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+  <div class="sheet"><h3 id="noteTitle">Notiz bearbeiten</h3><label for="editNote">Notiz</label><input id="editNote" maxlength="70" placeholder="Notiz zum Match"><div class="sheet-actions"><button class="btn secondary" id="cancelNote" type="button">Abbrechen</button><button class="btn add" id="saveNote" type="button">Speichern</button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script>
+const sportDefaults={bowling:{name:'Bowling',emoji:'🎳',visible:true,locked:false,lockMessage:''},kicker:{name:'Tischkicker',emoji:'⚽',visible:true,locked:true,lockMessage:'Verfügbar ab dem 31.12.'},siege:{name:'Dart',emoji:'🎯',visible:true,locked:false,lockMessage:''}};
+const KEY='bowling-counter-v2';
+const defaults=['Spieler 1','Spieler 2','Spieler 3','Spieler 4','Spieler 5'];
+let state, activeSport='bowling',adminUnlocked=false,editingNoteId=null,editingNoteSport=null,db=null,connectionState='offline',cloudWriteInFlight=false,cloudWritesPending=0,cloudReadSequence=0,persistQueue=Promise.resolve();
+function emptyState(){return {players:defaults.map((name,id)=>({id,name})),matchesBySport:{bowling:[],kicker:[],siege:[]},sportSettings:JSON.parse(JSON.stringify(sportDefaults))}}
+function normalizeState(input){const s=input&&typeof input==='object'?input:emptyState();if(!Array.isArray(s.players))s.players=emptyState().players;if(!s.matchesBySport)s.matchesBySport={bowling:Array.isArray(s.matches)?s.matches:[],kicker:[],siege:[]};for(const sport of ['bowling','kicker','siege'])if(!Array.isArray(s.matchesBySport[sport]))s.matchesBySport[sport]=[];delete s.matches;s.sportSettings={...JSON.parse(JSON.stringify(sportDefaults)),...(s.sportSettings||{})};for(const id of Object.keys(sportDefaults)){s.sportSettings[id]={...sportDefaults[id],...(s.sportSettings[id]||{})};s.sportSettings[id].name=String(s.sportSettings[id].name||sportDefaults[id].name).slice(0,24);s.sportSettings[id].emoji=String(s.sportSettings[id].emoji||sportDefaults[id].emoji).slice(0,12);s.sportSettings[id].lockMessage=String(s.sportSettings[id].lockMessage||'').slice(0,80)}s.players=defaults.map((_,i)=>s.players[i]||({id:i,name:defaults[i]}));s.players.forEach((p,i)=>{p.id=i;p.name=(p.name||defaults[i]).slice(0,24)});return s}
+let legacyState=null;try{legacyState=normalizeState(JSON.parse(localStorage.getItem(KEY)||'null'));if(!localStorage.getItem(KEY)){const old=JSON.parse(localStorage.getItem('bowling-counter-v1')||'null');if(old)legacyState=normalizeState({players:old.players,matches:old.matches})}}catch(e){}
+state=emptyState();
+const config=window.MATCH_COUNTER_SUPABASE||{};
+if(window.supabase?.createClient&&config.url?.startsWith('https://')&&!config.url.includes('DEIN-PROJEKT')&&config.anonKey&&!config.anonKey.includes('DEIN_PUBLIC'))db=window.supabase.createClient(config.url,config.anonKey);
+function getMatches(){return state.matchesBySport[activeSport]}
+async function loadCloudState(){if(!db||cloudWriteInFlight)return;const readId=++cloudReadSequence;const {data,error}=await db.from('match_counter_state').select('data').eq('id',1).maybeSingle();if(error)throw error;if(readId!==cloudReadSequence||cloudWriteInFlight)return;if(data?.data){state=normalizeState(data.data);render()}}
+function setConnection(status){connectionState=status;const badge=document.getElementById('liveStatus'),label=document.getElementById('liveStatusText');const online=status==='live';badge.classList.toggle('offline',!online);label.textContent=status==='live'?'LIVE':status==='connecting'?'VERBINDE…':status==='offline'?'OFFLINE':'FEHLER';badge.setAttribute('aria-label','Live-Status: '+(online?'verbunden':status==='connecting'?'Verbindung wird hergestellt':'keine Verbindung'));}
+async function persist(){if(!db){alert('Cloud-Synchronisierung ist noch nicht eingerichtet. Bitte zuerst die Supabase-Konfiguration ergänzen.');return false}if(!adminUnlocked){alert('Bitte zuerst als Admin anmelden.');return false}const snapshot=JSON.parse(JSON.stringify(state));cloudWritesPending++;cloudWriteInFlight=true;++cloudReadSequence;const write=persistQueue.then(async()=>{const {error}=await db.from('match_counter_state').upsert({id:1,data:snapshot,updated_at:new Date().toISOString()});if(error)throw error});persistQueue=write.catch(()=>{});try{await write;render();return true}catch(error){alert('Speichern fehlgeschlagen: '+(error.message||error));return false}finally{cloudWritesPending--;cloudWriteInFlight=cloudWritesPending>0;}}
+async function migrateLegacyIfEmpty(){const localTotal=['bowling','kicker','siege'].reduce((n,s)=>n+(legacyState?.matchesBySport?.[s]?.length||0),0);const cloudTotal=['bowling','kicker','siege'].reduce((n,s)=>n+(state.matchesBySport[s]?.length||0),0);if(localTotal&&cloudTotal===0&&confirm('Auf diesem Gerät liegen noch '+localTotal+' lokale Match-Ergebnisse. Sollen Spielernamen und Ergebnisse einmalig in den gemeinsamen Online-Spielstand übernommen werden?')){state=normalizeState(legacyState);if(await persist())legacyState=null}}
+async function refreshCloud(){try{await loadCloudState()}catch(e){setConnection('error')}}
+function requireAdmin(){if(adminUnlocked)return true;alert('Bitte zuerst unten als Admin anmelden.');return false}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function counts(){return state.players.map(p=>getMatches().filter(m=>m.winner===p.id).length)}
+function render(){
+ const sportIcons={bowling:state.sportSettings.bowling.emoji,kicker:state.sportSettings.kicker.emoji,siege:state.sportSettings.siege.emoji};const availableSports=Object.keys(sportDefaults).filter(id=>state.sportSettings?.[id]?.visible&&!state.sportSettings[id].locked);if(!availableSports.includes(activeSport))activeSport=availableSports[0]||'bowling';const cfg=state.sportSettings?.[activeSport]||sportDefaults.bowling;const sportInfo={name:cfg.name,emoji:sportIcons[activeSport]||'🎳'};
+ document.body.classList.toggle('admin-active',adminUnlocked);
+ document.getElementById('adminLockMessage').hidden=adminUnlocked;
+ document.getElementById('adminStatus').textContent=adminUnlocked?'Angemeldet – du kannst die Spielstände verwalten.':'Nur Admins können Siege, Namen und Notizen verwalten.';
+ document.getElementById('adminToggle').textContent=adminUnlocked?'Admin abmelden':'Admin anmelden';
+ document.querySelector('.sport-backdrop').dataset.sport=activeSport;
+ const sportName=sportInfo.name;
+ const sportEmoji=sportInfo.emoji;
+ document.getElementById('resetLabel').textContent=sportName+'-Spielstände zurücksetzen';
+ document.querySelectorAll('.sport-tab').forEach(b=>{const sport=b.dataset.sport,setting=state.sportSettings[sport];b.hidden=!setting.visible;b.textContent=(sportIcons[sport]||'')+' '+setting.name;b.classList.toggle('active',sport===activeSport);b.classList.toggle('sport-locked',setting.locked);b.setAttribute('aria-disabled',String(setting.locked))});
+ document.querySelector('.brand .logo').textContent=sportEmoji;
+ document.querySelector('h1').textContent=sportName+' Counter';
+ const c=counts(),max=Math.max(0,...c),total=getMatches().length;
+ document.getElementById('totalPill').textContent=total+' '+(total===1?'Match':'Matches');
+ const leaders=state.players.filter((p,i)=>c[i]===max&&max>0);
+ document.getElementById('leaderName').textContent=leaders.length?leaders.map(p=>p.name).join(' & '):'Noch kein Sieger';
+ document.getElementById('leaderInfo').textContent=max?max+' '+(max===1?'Sieg':'Siege')+' – '+(leaders.length>1?'Gleichstand an der Spitze':'aktuell vorne'):'Tragt euer erstes gewonnenes Match ein.';
+ document.getElementById('players').innerHTML=state.players.map((p,i)=>`<article class="player ${max>0&&c[i]===max?'leader':''}">
+   <div class="player-top"><span class="name">${escapeHTML(p.name)}</span><span class="rank">${max>0&&c[i]===max?'★ TOP':''}</span></div>
+   <div class="count">${c[i]}</div><div class="wins-label">${c[i]===1?'gewonnener Sieg':'gewonnene Siege'}</div>
+   <div class="player-actions admin-only"><button class="btn add" data-add="${i}">＋ Sieg</button><button class="btn edit" data-edit="${i}" aria-label="Namen bearbeiten">✎</button></div>
+ </article>`).join('');
+ document.getElementById('winner').innerHTML=state.players.map(p=>`<option value="${p.id}">${escapeHTML(p.name)}</option>`).join('');
+ document.getElementById('historyCount').textContent=total+' '+(total===1?'Eintrag':'Einträge');
+ const all=Object.values(state.matchesBySport).flat();document.getElementById('statsPanel').innerHTML=state.players.map(p=>{const wins=all.filter(m=>m.winner===p.id).length,rate=all.length?wins/all.length*100:0;return `<div class="stat-item"><b>${escapeHTML(p.name)}</b><br>${rate.toFixed(1).replace('.',',')} % Gewinnchance</div>`}).join('');
+ const hist=document.getElementById('history');
+ hist.innerHTML=getMatches().length?getMatches().slice().reverse().map(m=>{const p=state.players[m.winner];return `<div class="entry"><div class="medal">🏆</div><div class="entry-main"><b>${escapeHTML(p?.name||'Unbekannt')} hat gewonnen</b><small>${new Date(m.date).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}${m.note?' · '+escapeHTML(m.note):''}</small></div><div class="entry-tools admin-only"><button class="delete" data-note-edit="${escapeHTML(m.id)}">Notiz</button><button class="delete" data-delete="${escapeHTML(m.id)}">Löschen</button></div></div>`}).join(''):'<div class="card empty">Noch keine Matches eingetragen.</div>';
+}
+function celebrateWin(){
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)return;
+ canvas.className='confetti-canvas';canvas.setAttribute('aria-hidden','true');document.body.appendChild(canvas);
+ const dpr=Math.min(window.devicePixelRatio||1,2),resize=()=>{canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)};resize();
+ const button=document.getElementById('saveWin').getBoundingClientRect(),originX=button.left+button.width/2,originY=button.top+button.height/2;
+ const colors=['#f5b942','#43d19e','#ff6b78','#f4f7fb'],pieces=Array.from({length:76},()=>({x:originX+(Math.random()-.5)*36,y:originY,vx:(Math.random()-.5)*8,vy:-Math.random()*9-3,size:Math.random()*6+3,rotation:Math.random()*6.28,spin:(Math.random()-.5)*.24,color:colors[Math.floor(Math.random()*colors.length)],life:0}));
+ let last=0;function frame(time){if(!last)last=time;const dt=Math.min((time-last)/16.67,2);last=time;ctx.clearRect(0,0,innerWidth,innerHeight);let alive=false;
+  for(const p of pieces){if(p.life>100)continue;alive=true;p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.22*dt;p.vx*=Math.pow(.995,dt);p.rotation+=p.spin*dt;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);ctx.globalAlpha=Math.max(0,1-p.life/100);ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.65);ctx.restore()}
+  if(alive)requestAnimationFrame(frame);else canvas.remove()}
+ requestAnimationFrame(frame);
+}
+async function addWin(id,note=''){if(!requireAdmin())return;getMatches().push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),winner:Number(id),note:note.trim().slice(0,70),date:new Date().toISOString()});document.getElementById('note').value='';if(await persist())celebrateWin()}
+document.querySelector('.sport-switch').addEventListener('click',e=>{const b=e.target.closest('.sport-tab');if(!b)return;const setting=state.sportSettings[b.dataset.sport];if(setting.locked){b.classList.add('kicker-notice');b.textContent=setting.lockMessage||'Derzeit nicht verfügbar';clearTimeout(window.kickerNoticeTimer);window.kickerNoticeTimer=setTimeout(()=>render(),3000);return}activeSport=b.dataset.sport;document.getElementById('note').value='';render()});
+document.getElementById('resetSport').addEventListener('click',async()=>{
+ if(!requireAdmin())return;
+ const sportName=({bowling:'Bowling',kicker:'Tischkicker',siege:'Dart'})[activeSport]||'Spielart';
+ if(!getMatches().length){alert('Für '+sportName+' gibt es noch keine Einträge.');return}
+ if(confirm('Möchtest du wirklich alle Siege und den Match-Verlauf für '+sportName+' zurücksetzen? Spielernamen und Daten der anderen Spielarten bleiben erhalten. Diese Aktion kann nicht rückgängig gemacht werden.')){
+   state.matchesBySport[activeSport]=[];
+   await persist();
+ }
+});
+document.getElementById('saveWin').addEventListener('click',()=>addWin(document.getElementById('winner').value,document.getElementById('note').value));
+document.getElementById('players').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),ed=e.target.closest('[data-edit]');if(a)addWin(a.dataset.add);if(ed)openNames(Number(ed.dataset.edit))});
+document.getElementById('history').addEventListener('click',async e=>{const note=e.target.closest('[data-note-edit]'),del=e.target.closest('[data-delete]');if(note){if(requireAdmin())openNoteEditor(note.dataset.noteEdit);return}if(!del)return;if(!requireAdmin())return;if(confirm('Diesen Match-Eintrag wirklich löschen?')){state.matchesBySport[activeSport]=getMatches().filter(m=>m.id!==del.dataset.delete);await persist()}});
+const modal=document.getElementById('modal');
+function openNames(focus=-1){if(!requireAdmin())return;document.getElementById('nameFields').innerHTML=state.players.map((p,i)=>`<div style="margin-bottom:11px"><label for="pname${i}">Spieler ${i+1}</label><input id="pname${i}" maxlength="24" value="${escapeHTML(p.name)}"></div>`).join('');modal.classList.add('open');if(focus>=0)setTimeout(()=>document.getElementById('pname'+focus)?.focus(),50)}
+document.getElementById('cancelEdit').onclick=()=>modal.classList.remove('open');
+document.getElementById('saveNames').onclick=async()=>{if(!requireAdmin())return;state.players.forEach((p,i)=>p.name=document.getElementById('pname'+i).value.trim()||defaults[i]);modal.classList.remove('open');await persist()};
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
+
+const adminModal=document.getElementById('adminModal'),adminForm=document.getElementById('adminForm');
+function openAdminAccess(){
+ if(adminUnlocked){db.auth.signOut();adminUnlocked=false;adminModal.classList.remove('open');render();return}
+ document.getElementById('adminTitle').textContent='Admin anmelden';
+ document.getElementById('adminHelp').textContent='Melde dich mit dem Admin-Konto an, das für diese Website eingerichtet wurde.';
+ document.getElementById('adminSubmit').textContent='Anmelden';
+ document.getElementById('adminPassword').autocomplete='current-password';
+ document.getElementById('adminError').hidden=true;adminForm.reset();adminModal.classList.add('open');setTimeout(()=>document.getElementById('adminPassword').focus(),50);
+}
+document.getElementById('adminToggle').addEventListener('click',openAdminAccess);
+document.getElementById('cancelAdmin').onclick=()=>adminModal.classList.remove('open');
+adminModal.addEventListener('click',e=>{if(e.target===adminModal)adminModal.classList.remove('open')});
+adminForm.addEventListener('submit',async e=>{
+ e.preventDefault();const email=document.getElementById('adminEmail').value.trim(),password=document.getElementById('adminPassword').value,error=document.getElementById('adminError');error.hidden=true;
+ try{
+  if(!db)throw new Error('Die Cloud-Verbindung ist noch nicht konfiguriert.');
+  const {error:authError}=await db.auth.signInWithPassword({email,password});if(authError)throw authError;
+  const {data:{user}}=await db.auth.getUser();const {data:allowed,error:checkError}=await db.from('match_counter_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(checkError)throw checkError;
+  if(!allowed){await db.auth.signOut();throw new Error('Dieses Konto ist nicht als Admin freigeschaltet.');}
+  adminUnlocked=true;await loadCloudState();await migrateLegacyIfEmpty();adminModal.classList.remove('open');adminForm.reset();render();
+ }catch(err){error.textContent=err.message||'Die Anmeldung ist fehlgeschlagen.';error.hidden=false}
+});
+
+const noteModal=document.getElementById('noteModal');
+function openNoteEditor(id){if(!requireAdmin())return;const match=getMatches().find(m=>m.id===id);if(!match)return;editingNoteId=id;editingNoteSport=activeSport;document.getElementById('editNote').value=match.note||'';noteModal.classList.add('open');setTimeout(()=>document.getElementById('editNote').focus(),50)}
+document.getElementById('cancelNote').onclick=()=>noteModal.classList.remove('open');
+document.getElementById('saveNote').onclick=async()=>{if(!requireAdmin()||!editingNoteId)return;const match=state.matchesBySport[editingNoteSport].find(m=>m.id===editingNoteId);if(match)match.note=document.getElementById('editNote').value.trim().slice(0,70);noteModal.classList.remove('open');await persist()};
+noteModal.addEventListener('click',e=>{if(e.target===noteModal)noteModal.classList.remove('open')});
+render();
+if(db){setConnection('connecting');loadCloudState().then(()=>{db.channel('match-counter-live').on('postgres_changes',{event:'*',schema:'public',table:'match_counter_state'},()=>{if(!cloudWriteInFlight)loadCloudState()}).subscribe(status=>{if(status==='SUBSCRIBED'){setConnection('live');refreshCloud()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')setConnection('error')});db.auth.getSession().then(async({data})=>{if(data.session){const {data:allowed}=await db.from('match_counter_admins').select('user_id').eq('user_id',data.session.user.id).maybeSingle();if(allowed){adminUnlocked=true;render()}}});}).catch(()=>setConnection('error'));window.addEventListener('online',refreshCloud);window.addEventListener('offline',()=>setConnection('offline'));document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCloud()});window.setInterval(()=>{if(!document.hidden)refreshCloud()},15000)}
+
+
+// Countdown: 1. Januar 2027, 12:00 Uhr in der lokalen Zeitzone
+const countdownTime=document.getElementById('countdownTime');
+function updateCountdown(){const target=new Date(2027,0,1,12,0,0,0);let ms=target.getTime()-Date.now();if(ms<=0){countdownTime.textContent='🎉';return}const days=Math.floor(ms/86400000);ms%=86400000;const hours=Math.floor(ms/3600000);ms%=3600000;const minutes=Math.floor(ms/60000);ms%=60000;const seconds=Math.floor(ms/1000);countdownTime.innerHTML=`<span class="countdown-part"><b class="countdown-value">${days}</b><small class="countdown-unit">Tage</small></span><span class="countdown-part"><b class="countdown-value">${String(hours).padStart(2,'0')}</b><small class="countdown-unit">Std.</small></span><span class="countdown-part"><b class="countdown-value">${String(minutes).padStart(2,'0')}</b><small class="countdown-unit">Min.</small></span><span class="countdown-part"><b class="countdown-value">${String(seconds).padStart(2,'0')}</b><small class="countdown-unit">Sek.</small></span>`}
+updateCountdown();setInterval(updateCountdown,1000);
+const chatPanel=document.getElementById('chatPanel'),chatMessages=document.getElementById('chatMessages'),chatBadge=document.getElementById('messageBadge'),chatStatus=document.getElementById('chatStatus'),messageFab=document.getElementById('messageFab');let chatOpen=false,chatInitialized=false,lastChatPollAt=Date.now();
+function setChatOpen(open){chatOpen=open;chatPanel.classList.toggle('open',open);messageFab.setAttribute('aria-expanded',String(open));if(open){chatBadge.hidden=true;lastChatPollAt=Date.now();refreshChat()}}
+messageFab.addEventListener('click',()=>setChatOpen(!chatOpen));document.getElementById('closeChat').addEventListener('click',()=>setChatOpen(false));
+async function refreshChat(){if(!db)return;const pollStart=Date.now();const {data,error}=await db.from('match_counter_messages').select('id,name,message,created_at').order('created_at',{ascending:false}).limit(100);if(error){chatStatus.textContent='Nachrichten konnten nicht geladen werden.';return}const rows=(data||[]).reverse();chatMessages.replaceChildren();for(const row of rows){const card=document.createElement('article');card.className='chat-message';const title=document.createElement('strong');title.textContent=row.name+' · ';const time=document.createElement('small');time.textContent=new Date(row.created_at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});const body=document.createElement('div');body.textContent=row.message;card.append(title,time,body);chatMessages.append(card)}if(chatOpen){chatMessages.scrollTop=chatMessages.scrollHeight;chatBadge.hidden=true}else if(chatInitialized&&rows.some(row=>new Date(row.created_at).getTime()>lastChatPollAt)){chatBadge.hidden=false}chatInitialized=true;lastChatPollAt=pollStart}
+document.getElementById('chatForm').addEventListener('submit',async event=>{event.preventDefault();const name=document.getElementById('chatName').value.trim(),message=document.getElementById('chatText').value.trim();if(!name||!message||!db)return;chatStatus.textContent='Wird gesendet…';const {error}=await db.from('match_counter_messages').insert({name,message});if(error){chatStatus.textContent='Senden fehlgeschlagen.';return}document.getElementById('chatText').value='';chatStatus.textContent='Gesendet';await refreshChat()});
+refreshChat();setInterval(refreshChat,8000);
+const newsModal=document.getElementById('newsModal'),newsList=document.getElementById('newsList'),newsForm=document.getElementById('newsForm'),newsStatus=document.getElementById('newsStatus');
+let newsInitialized=false,lastNewsPollAt=Date.now(),closedNoticeNewsId=null,displayedNewsId=null;const newsNotice=document.getElementById('newsNotice');function showNewsNotice(item){if(!item){newsNotice.hidden=true;displayedNewsId=null;return}if(Number(item.id)===closedNoticeNewsId)return;document.getElementById('newsNoticeTitle').textContent=item.title;document.getElementById('newsNoticeBody').textContent=item.body;newsNotice.dataset.newsId=String(item.id);displayedNewsId=Number(item.id);newsNotice.hidden=false} async function refreshNews(){if(!db)return;const pollStart=Date.now();const {data,error}=await db.from('match_counter_news').select('id,title,body,created_at').order('created_at',{ascending:false}).limit(50);if(error){newsList.innerHTML='<div class="empty">Neuigkeiten konnten nicht geladen werden. Bitte Supabase-Tabelle einrichten.</div>';return}const rows=data||[],latest=rows[0]||null,badge=document.getElementById('newsBadge');if(!latest){badge.hidden=true;newsNotice.hidden=true;displayedNewsId=null}else{const currentId=Number(latest.id),wasNew=newsInitialized&&rows.some(item=>new Date(item.created_at).getTime()>lastNewsPollAt);if(displayedNewsId!==null&&!rows.some(item=>Number(item.id)===displayedNewsId)){newsNotice.hidden=true;displayedNewsId=null;closedNoticeNewsId=null}if(newsModal.classList.contains('open'))badge.hidden=true;else if(wasNew)badge.hidden=false;if(!newsInitialized||wasNew)showNewsNotice(latest);else if(displayedNewsId===currentId&&!newsNotice.hidden)showNewsNotice(latest)}newsInitialized=true;lastNewsPollAt=pollStart;newsList.replaceChildren();if(!rows.length){newsList.innerHTML='<div class="empty">Noch keine Neuigkeiten.</div>';return}for(const item of rows){const article=document.createElement('article');article.className='news-item';const title=document.createElement('h4');title.textContent=item.title;const time=document.createElement('time');time.textContent=new Date(item.created_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});const body=document.createElement('p');body.textContent=item.body;article.append(title,time,body);newsList.append(article)}}
+document.getElementById('newsFab').addEventListener('click',()=>{newsModal.classList.add('open');newsNotice.hidden=true;document.getElementById('newsBadge').hidden=true;lastNewsPollAt=Date.now();refreshNews()});newsNotice.addEventListener('click',event=>{if(event.target.closest('#newsNoticeClose'))return;newsNotice.hidden=true;newsModal.classList.add('open');document.getElementById('newsBadge').hidden=true;refreshNews()});document.getElementById('newsNoticeClose').addEventListener('click',event=>{event.stopPropagation();closedNoticeNewsId=Number(newsNotice.dataset.newsId);newsNotice.hidden=true});document.getElementById('closeNews').addEventListener('click',()=>newsModal.classList.remove('open'));newsModal.addEventListener('click',event=>{if(event.target===newsModal)newsModal.classList.remove('open')});
+newsForm.addEventListener('submit',async event=>{event.preventDefault();if(!requireAdmin())return;const title=document.getElementById('newsHeadline').value.trim(),body=document.getElementById('newsBody').value.trim();if(!title||!body||!db)return;newsStatus.textContent='Wird veröffentlicht…';const {error}=await db.from('match_counter_news').insert({title,body});if(error){newsStatus.textContent='Veröffentlichen fehlgeschlagen: '+error.message;return}newsForm.reset();newsStatus.textContent='Veröffentlicht';await refreshNews()});
+refreshNews();setInterval(()=>{if(!document.hidden)refreshNews()},8000);
+const sportSettingsModal=document.getElementById('sportSettingsModal'),sportSettingsFields=document.getElementById('sportSettingsFields');
+function renderSportSettingsForm(){sportSettingsFields.replaceChildren();for(const id of ['bowling','kicker','siege']){const cfg=state.sportSettings[id],row=document.createElement('div');row.className='sport-setting-row';row.dataset.sport=id;const title=document.createElement('strong');title.textContent=({bowling:'🎳 Bowling',kicker:'⚽ Tischkicker',siege:'🎯 Dart'})[id];const checks=document.createElement('div');checks.className='sport-setting-checks';checks.innerHTML='<label><input type="checkbox" data-visible>Tab anzeigen</label><label><input type="checkbox" data-locked>Gesperrt</label>';const name=document.createElement('input');name.type='text';name.maxLength=24;name.placeholder='Tab-Name';name.dataset.name='';name.value=cfg.name;const emoji=document.createElement('input');emoji.type='text';emoji.maxLength=12;emoji.placeholder='Emoji, z. B. 🎳';emoji.dataset.emoji='';emoji.value=cfg.emoji||sportDefaults[id].emoji;const message=document.createElement('input');message.type='text';message.maxLength=80;message.placeholder='Sperrhinweis, z. B. Verfügbar ab dem 31.12.';message.dataset.message='';message.value=cfg.lockMessage;row.append(title,checks,name,emoji,message);row.querySelector('[data-visible]').checked=cfg.visible;row.querySelector('[data-locked]').checked=cfg.locked;sportSettingsFields.append(row)}}
+document.getElementById('manageSports').addEventListener('click',()=>{if(!requireAdmin())return;renderSportSettingsForm();sportSettingsModal.classList.add('open')});
+document.getElementById('cancelSportSettings').addEventListener('click',()=>sportSettingsModal.classList.remove('open'));
+sportSettingsModal.addEventListener('click',e=>{if(e.target===sportSettingsModal)sportSettingsModal.classList.remove('open')});
+document.getElementById('sportSettingsForm').addEventListener('submit',async e=>{e.preventDefault();if(!requireAdmin())return;const next={};for(const row of sportSettingsFields.querySelectorAll('.sport-setting-row')){const id=row.dataset.sport;next[id]={name:row.querySelector('[data-name]').value.trim()||sportDefaults[id].name,emoji:row.querySelector('[data-emoji]').value.trim()||sportDefaults[id].emoji,visible:row.querySelector('[data-visible]').checked,locked:row.querySelector('[data-locked]').checked,lockMessage:row.querySelector('[data-message]').value.trim()}}if(!Object.values(next).some(s=>s.visible&&!s.locked)){alert('Mindestens eine sichtbare Spielart muss freigeschaltet bleiben.');return}state.sportSettings=next;if(!state.sportSettings[activeSport].visible||state.sportSettings[activeSport].locked)activeSport=Object.keys(next).find(id=>next[id].visible&&!next[id].locked);sportSettingsModal.classList.remove('open');render();await persist()});
+const pollFields=document.getElementById('pollOptionFields');function renderPollFields(){const n=Number(document.getElementById('pollOptionCount').value);pollFields.replaceChildren();for(let i=0;i<n;i++){const input=document.createElement('input');input.type='text';input.maxLength=120;input.placeholder=`Antwort ${i+1}`;input.required=true;input.dataset.pollOption='';pollFields.append(input)}}document.getElementById('pollOptionCount').addEventListener('change',renderPollFields);renderPollFields();
+async function refreshPolls(){const box=document.getElementById('pollList');if(!db){box.textContent='Verbindung zu Supabase fehlt.';return}const {data,error}=await db.from('match_counter_polls').select('id,question,options,active').eq('active',true).order('created_at',{ascending:false});if(error){box.textContent='Abstimmungen konnten nicht geladen werden: '+error.message;return}box.replaceChildren();if(!data?.length){box.textContent='Noch keine Abstimmung veröffentlicht.';return}const mine=sessionStorage.getItem('mc-voter');for(const poll of data){const card=document.createElement('div');card.className='poll-card';const q=document.createElement('strong');q.textContent=poll.question;card.append(q);const {data:results,error:resultError}=await db.rpc('match_counter_poll_results',{p_poll_id:poll.id,p_voter_key:mine});if(resultError){box.textContent='Stimmen konnten nicht geladen werden: '+resultError.message;return}const hasVoted=!!results?.some(x=>x.has_voted);for(let i=0;i<poll.options.length;i++){const count=Number(results?.find(x=>x.option_index===i)?.vote_count||0),row=document.createElement('div');row.className='poll-option';const btn=document.createElement('button');btn.textContent=`${poll.options[i]} · ${count} Stimme${count===1?'':'n'}`;btn.dataset.vote=poll.id;btn.dataset.option=i;btn.disabled=hasVoted;row.append(btn);card.append(row)}if(hasVoted){const undo=document.createElement('button');undo.type='button';undo.className='btn secondary';undo.dataset.withdraw=String(poll.id);undo.textContent='Stimme widerrufen';card.append(undo)}box.append(card)}}
+document.getElementById('pollForm').addEventListener('submit',async e=>{e.preventDefault();if(!requireAdmin()||!db)return;const status=document.getElementById('pollStatus');status.textContent='Wird veröffentlicht …';const options=[...pollFields.querySelectorAll('[data-poll-option]')].map(x=>x.value.trim());if(options.length<2||options.some(x=>!x)){status.textContent='Bitte alle Antwortfelder ausfüllen.';return}const {error}=await db.from('match_counter_polls').insert({question:document.getElementById('pollQuestion').value.trim(),options});if(error){status.textContent='Fehler: '+error.message;return}e.target.reset();document.getElementById('pollOptionCount').value='2';renderPollFields();status.textContent='Abstimmung veröffentlicht.';await refreshPolls()});
+document.getElementById('pollList').addEventListener('click',async e=>{const undo=e.target.closest('[data-withdraw]');if(undo&&db){const key=sessionStorage.getItem('mc-voter');if(!key)return;undo.disabled=true;const {data,error}=await db.rpc('match_counter_withdraw_vote',{p_poll_id:Number(undo.dataset.withdraw),p_voter_key:key});if(error||!data){undo.disabled=false;alert('Stimme konnte nicht widerrufen werden: '+(error?.message||'keine passende Stimme gefunden'));return}await refreshPolls();return}const b=e.target.closest('[data-vote]');if(!b||!db)return;let key=sessionStorage.getItem('mc-voter');if(!key){key=crypto.randomUUID();sessionStorage.setItem('mc-voter',key)}const {error}=await db.from('match_counter_poll_votes').insert({poll_id:Number(b.dataset.vote),option_index:Number(b.dataset.option),voter_key:key});if(error){alert(error.code==='23505'?'Du hast bereits abgestimmt.':'Stimme konnte nicht gespeichert werden: '+error.message);return}await refreshPolls()});
+refreshPolls();setInterval(refreshPolls,30000);</script>
+</body>
+</html>
