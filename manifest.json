@@ -6,7 +6,7 @@
   "orientation": "portrait",
   "background_color": "#0b1220",
   "theme_color": "#101827",
-  "description": "Getrennte Sieg-Counter für Bowling, Tischkicker und Dart für fünf Personen.",
+  "description": "Getrennte Sieg-Counter für Bowling, Tischkicker und Dart für sechs Personen.",
   "icons": [
     {
       "src": "icon.svg",
