@@ -88,6 +88,12 @@
     .news-fab{position:fixed;z-index:20;left:20px;bottom:22px;border:1px solid #38506e;border-radius:999px;padding:13px 16px;background:linear-gradient(145deg,#243d58,#142237);color:var(--text);font:inherit;font-weight:750;box-shadow:0 8px 26px #0008;cursor:pointer}.news-badge{position:absolute;right:-5px;top:-6px;display:grid;place-items:center;width:20px;height:20px;border:2px solid #101827;border-radius:50%;background:#ff6b78;color:#fff;font:700 13px system-ui}.news-badge[hidden]{display:none}.news-list{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.news-item{padding:12px;background:#1b2940;border:1px solid var(--line);border-radius:14px}.news-item h4{margin:0 0 4px;font-size:15px}.news-item time{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}.news-item p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.news-form{display:grid;gap:9px;margin-top:12px}.news-form textarea{width:100%;resize:vertical;min-height:84px;background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
     @media(prefers-reduced-motion:no-preference){.message-fab,.countdown-banner{transition:transform .18s ease,box-shadow .18s ease}.message-fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px #0009}}
     .ticket-note,.match-note{display:block;color:#39ff77;font-size:17px;font-weight:700;line-height:1.45;overflow-wrap:anywhere;text-shadow:0 0 9px #39ff7755}.match-note{margin-top:5px}
+
+    .players .player.leader .name,#leaderName.has-leader,#history .history-player-name{color:#39ff77;background:linear-gradient(90deg,#ff36ae,#ff465b,#ffae32,#eaff3d,#39ff77,#29e7ff,#6875ff,#c94bff,#ff36ae);background-size:320px 100%;background-position:var(--player-rainbow-offset,0px) 50%;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+    @property --player-rainbow-offset{syntax:"<length>";inherits:true;initial-value:0px}
+    :root{animation:player-rainbow-flow 4s linear infinite}
+    @keyframes player-rainbow-flow{from{--player-rainbow-offset:0px}to{--player-rainbow-offset:320px}}
+    @media(prefers-reduced-motion:reduce){:root{animation:none}}
   </style>
 </head>
 <body>
@@ -201,7 +207,7 @@ function render(){
  const c=counts(),max=Math.max(0,...c),total=getMatches().length;
  document.getElementById('totalPill').textContent=total+' '+(total===1?'Match':'Matches');
  const leaders=state.players.filter((p,i)=>c[i]===max&&max>0);
- document.getElementById('leaderName').textContent=leaders.length?leaders.map(p=>p.name).join(' & '):'Noch kein Sieger';
+ document.getElementById('leaderName').classList.toggle('has-leader',leaders.length>0);document.getElementById('leaderName').textContent=leaders.length?leaders.map(p=>p.name).join(' & '):'Noch kein Sieger';
  document.getElementById('leaderInfo').textContent=max?max+' '+(max===1?'Sieg':'Siege')+' – '+(leaders.length>1?'Gleichstand an der Spitze':'aktuell vorne'):'Tragt euer erstes gewonnenes Match ein.';
  document.getElementById('players').innerHTML=state.players.map((p,i)=>`<article class="player ${max>0&&c[i]===max?'leader':''}">
    <div class="player-top"><span class="name">${escapeHTML(p.name)}</span><span class="rank">${max>0&&c[i]===max?'★ TOP':''}</span></div>
@@ -213,7 +219,7 @@ function render(){
  document.getElementById('historyCount').textContent=total+' '+(total===1?'Eintrag':'Einträge');
  const all=Object.values(state.matchesBySport).flat(),allPoints=all.reduce((sum,m)=>sum+(Number(m.points)===0.5?0.5:1),0);document.getElementById('statsPanel').innerHTML=state.players.map(p=>{const wins=all.filter(m=>m.winner===p.id).reduce((sum,m)=>sum+(Number(m.points)===0.5?0.5:1),0),rate=allPoints?wins/allPoints*100:0;return `<div class="stat-item"><b>${escapeHTML(p.name)}</b><br>${rate.toFixed(1).replace('.',',')} % Gewinnchance</div>`}).join('');
  const hist=document.getElementById('history');
- hist.innerHTML=getMatches().length?getMatches().slice().reverse().map(m=>{const p=state.players[m.winner];return `<div class="entry"><div class="medal">🏆</div><div class="entry-main"><b>${escapeHTML(p?.name||'Unbekannt')} hat gewonnen</b><small>${new Date(m.date).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}</small>${m.note?'<span class="match-note">Notiz: '+escapeHTML(m.note)+'</span>':''}</div><div class="entry-tools admin-only"><button class="delete" data-note-edit="${escapeHTML(m.id)}">Notiz</button><button class="delete" data-delete="${escapeHTML(m.id)}">Löschen</button></div></div>`}).join(''):'<div class="card empty">Noch keine Matches eingetragen.</div>';
+ hist.innerHTML=getMatches().length?getMatches().slice().reverse().map(m=>{const p=state.players[m.winner];return `<div class="entry"><div class="medal">🏆</div><div class="entry-main"><b><span class="history-player-name">${escapeHTML(p?.name||'Unbekannt')}</span> hat gewonnen</b><small>${new Date(m.date).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})}</small>${m.note?'<span class="match-note">Notiz: '+escapeHTML(m.note)+'</span>':''}</div><div class="entry-tools admin-only"><button class="delete" data-note-edit="${escapeHTML(m.id)}">Notiz</button><button class="delete" data-delete="${escapeHTML(m.id)}">Löschen</button></div></div>`}).join(''):'<div class="card empty">Noch keine Matches eingetragen.</div>';
 }
 function celebrateWin(){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
