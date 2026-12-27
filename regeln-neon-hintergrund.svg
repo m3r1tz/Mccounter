@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="base" x2="1" y2="1"><stop stop-color="#142941"/><stop offset=".48" stop-color="#10192e"/><stop offset="1" stop-color="#201532"/></linearGradient>
+ <radialGradient id="a"><stop stop-color="#32e5ff" stop-opacity=".28"/><stop offset="1" stop-color="#32e5ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="b"><stop stop-color="#eb4dff" stop-opacity=".27"/><stop offset="1" stop-color="#eb4dff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="neon" x2="1" y2="1"><stop stop-color="#4deeff"/><stop offset=".5" stop-color="#668dff"/><stop offset="1" stop-color="#f355ff"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#88d9ff" stroke-opacity=".09"/></pattern>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+ <style>
+ .light{animation:breathe 5s ease-in-out infinite}
+ .trace{stroke-dasharray:20 75;animation:travel 9s linear infinite}
+ @keyframes breathe{50%{opacity:.5}}
+ @keyframes travel{to{stroke-dashoffset:-190}}
+ @media(prefers-reduced-motion:reduce){.light,.trace{animation:none}}
+ </style>
+</defs>
+<path d="M0 0h400v520H0z" fill="url(#base)"/>
+<path d="M0 0h400v520H0z" fill="url(#grid)"/>
+<ellipse cx="0" cy="0" rx="230" ry="180" fill="url(#a)" class="light"/>
+<ellipse cx="400" cy="500" rx="220" ry="210" fill="url(#b)" class="light"/>
+<g fill="none" stroke="url(#neon)">
+ <path d="M0 100L58 42H180M0 118L65 53H122M400 402L350 452H265M400 420L358 462H322" stroke-width="1.5" opacity=".38"/>
+ <path d="M0 100L58 42H180M400 402L350 452H265" stroke-width="2" class="trace" opacity=".8"/>
+ <g transform="translate(294 385) rotate(-12)" opacity=".34">
+  <path d="M0 11Q-19 0-46 5V66Q-20 61 0 73Q20 61 46 66V5Q19 0 0 11Z" stroke-width="2.5"/>
+  <path d="M0 11V73M-37 18Q-20 16-8 22M-37 29Q-20 27-8 33M-37 40Q-20 38-8 44M8 22Q20 16 37 18M8 33Q20 27 37 29M8 44Q20 38 37 40" stroke-width="1.5"/>
+ </g>
+</g>
+<g fill="#85edff" opacity=".65" class="light"><circle cx="58" cy="42" r="2"/><circle cx="350" cy="452" r="2"/><circle cx="372" cy="108" r="1.5"/><circle cx="24" cy="350" r="1.5"/></g>
+</svg>
