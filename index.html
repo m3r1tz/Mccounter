@@ -528,11 +528,11 @@ render();
 if(db){setConnection('connecting');loadCloudState().then(()=>{db.channel('match-counter-live').on('postgres_changes',{event:'*',schema:'public',table:'match_counter_state'},()=>{if(!cloudWriteInFlight)loadCloudState()}).subscribe(status=>{if(status==='SUBSCRIBED'){setConnection('live');refreshCloud()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')setConnection('error')});db.auth.getSession().then(async({data})=>{if(data.session){const {data:allowed}=await db.from('match_counter_admins').select('user_id').eq('user_id',data.session.user.id).maybeSingle();if(allowed){adminUnlocked=true;render()}}});}).catch(()=>setConnection('error'));window.addEventListener('online',refreshCloud);window.addEventListener('offline',()=>setConnection('offline'));scheduleVisibleTask(refreshCloud,45000)}
 
 
-// Countdown: 1. Januar 2027, 12:00 Uhr in der lokalen Zeitzone
+// Countdown: 1. Januar 2027, 18:00 Uhr in der lokalen Zeitzone
 const countdownTime=document.getElementById('countdownTime');
 let countdownValues=null;
 function updateCountdown(){
- let ms=new Date(2027,0,1,12,0,0,0).getTime()-Date.now();
+ let ms=new Date(2027,0,1,18,0,0,0).getTime()-Date.now();
  if(ms<=0){if(countdownTime.textContent!=='🎉')countdownTime.textContent='🎉';countdownValues=null;return}
  const days=Math.floor(ms/86400000);ms%=86400000;
  const hours=Math.floor(ms/3600000);ms%=3600000;
